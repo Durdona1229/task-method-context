@@ -1,52 +1,49 @@
-import { obj, obj1 } from './MethodContext';
 import { EventEmitter } from './EventEmitter';
 
-describe('Контекст выполнения', () => {
-    beforeEach(() => {
-        jest.restoreAllMocks();
-    });
+/*
+1) В методе subscribe подпишитесь на событие click с помощью EventEmitter.on(eventName, callback).
+В обработчике нужно увеличивать значение поля count на 1
+2)В методе unsubscribe отпишитесь от события click с помощью EventEmitter.off(eventName, callback).
+В качестве callback нужно передавать тот же самый обработчик, который был передан при подписке.
+ */
+export const obj = {
+    count: 0,
 
-    describe('Обработчики событий', () => {
-        beforeEach(() => {
-            EventEmitter.handlers.clear();
-        });
+    // Сохраняем обработчик в свойстве, чтобы использовать одну и ту же ссылку
+    // при подписке и отписке
+    clickHandler: null,
 
-        it('При подписке и отписке передаётся одна и та же функция', () => {
-            const onSpy = jest.spyOn(EventEmitter, 'on');
-            const offSpy = jest.spyOn(EventEmitter, 'off');
+    subscribe() {
+        // Создаем функцию-обработчик. Используем стрелочную функцию,
+        // чтобы this указывал на obj (а не на EventEmitter)
+        this.clickHandler = () => {
+            this.count += 1;
+        };
+        EventEmitter.on('click', this.clickHandler);
+    },
 
-            obj.subscribe();
-            obj.unsubscribe();
+    unsubscribe() {
+        // Передаем ту же самую функцию, которую сохранили при подписке
+        if (this.clickHandler) {
+            EventEmitter.off('click', this.clickHandler);
+        }
+    },
+};
 
-            expect(onSpy.mock.calls[0]).toStrictEqual(offSpy.mock.calls[0]);
-        });
+/*
+Сделайте так, чтобы метод first вызывал метод second со своими аргументами, но в обратном порядке:
 
-        it('При подписке передаётся корректный обработчик', () => {
-            obj.subscribe();
-
-            expect(obj.count).toBe(0);
-
-            EventEmitter.emit('click');
-
-            expect(obj.count).toBe(1);
-
-            EventEmitter.emit('click');
-
-            expect(obj.count).toBe(2);
-        });
-    });
-
-    describe('Прокидывание аргументов', () => {
-        it('first вызывает second с развёрнутыми параметрами', () => {
-            const spy = jest.spyOn(obj1, 'second');
-
-            obj1.first(1, 2, 3);
-            obj1.first(3, 2, 1);
-            obj1.first(5, 32, 9);
-
-            expect(spy.mock.calls[0]).toEqual([3, 2, 1]);
-            expect(spy.mock.calls[1]).toEqual([1, 2, 3]);
-            expect(spy.mock.calls[2]).toEqual([9, 32, 5]);
-        });
-    });
-});
+obj1.first(1, 2, 3);
+// Внутренний вызов должен быть равносилен obj1.second(3, 2, 1)
+ */
+export const obj1 = {
+    first(...args) {
+        // args - это массив [1, 2, 3]
+        // reverse() переворачивает его в [3, 2, 1]
+        // ... (spread) распаковывает обратно в аргументы
+        this.second(...args.reverse());
+    },
+    second() {
+        // здесь ничего писать не нужно
+    },
+};

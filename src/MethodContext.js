@@ -8,8 +8,24 @@ import { EventEmitter } from './EventEmitter';
  */
 export const obj = {
     count: 0,
-    subscribe() {},
-    unsubscribe() {},
+    handler: null,
+
+    subscribe() {
+        // ВАЖНО: используем обычную функцию, а не стрелочную,
+        // чтобы this указывал на obj
+        this.handler = function () {
+            this.count += 1;
+        }.bind(this); // Привязываем this к obj
+
+        EventEmitter.on('click', this.handler);
+    },
+
+    unsubscribe() {
+        if (this.handler) {
+            EventEmitter.off('click', this.handler);
+            this.handler = null;
+        }
+    },
 };
 
 /*
@@ -19,8 +35,11 @@ obj1.first(1, 2, 3);
 // Внутренний вызов должен быть равносилен obj1.second(3, 2, 1)
  */
 export const obj1 = {
-    first(...args) {},
-    second() {
+    first(...args) {
+        // Вызываем obj1.second напрямую, чтобы не зависеть от this
+        obj1.second(...args.reverse());
+    },
+    second(...args) {
         // здесь ничего писать не нужно
     },
 };
